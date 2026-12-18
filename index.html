@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collections Outreach Agent · FPA AI</title>
+<meta name="description" content="SAP collections outreach agent for SAPBDC Consulting LLC — overdue AR, broken promises, dunning history, risk scoring and human-approved customer outreach on a deterministic sample model.">
+<link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="assets/css/app.css">
+<link rel="stylesheet" href="../assets/css/watermark.css">
+<link rel="stylesheet" href="../assets/css/treasury-consistency.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-area">
+    <header class="topbar" id="topbar"></header>
+    <div class="contextbar" id="contextbar"></div>
+
+    <main class="content">
+
+      <section class="view active" id="view-overview">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span> Collections · FY2026</div>
+            <h1>Collections Outreach Agent</h1>
+            <p class="page-sub">An autonomous outreach agent for overdue receivables inside SAP. It reads the collections queue, reviews invoice,
+              dunning and promise-to-pay history, drafts customer outreach, and stops at a human approval gate before sending.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn" id="ovCsv"><i data-lucide="download"></i> Export CSV</button>
+            <button class="btn" id="ovPrint"><i data-lucide="printer"></i> Print</button>
+            <button class="btn primary" id="ovSweep"><i data-lucide="bot"></i> Run agent sweep</button>
+          </div>
+        </div>
+        <div class="agent-banner" id="ovBanner"></div>
+        <div class="kpi-grid mt-14" id="ovKpi"></div>
+        <div class="grid g-2-1 mt-14">
+          <div class="panel">
+            <div class="panel-head"><div><div class="panel-title">Overdue AR over time</div>
+              <div class="panel-sub">Overdue invoices and agent outreach volume, last six weeks.</div></div>
+              <div class="panel-tools"><span class="badge cyan">Overdue</span><span class="badge green">Contacted</span></div></div>
+            <div class="panel-body"><div class="chart-area tall"><canvas id="ovTrend"></canvas></div></div>
+            <div class="panel-foot" id="ovTrendFoot"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><div class="panel-title">Collections mix</div>
+              <div class="panel-sub">Overdue AR by root cause</div></div></div>
+            <div class="panel-body"><div class="chart-area"><canvas id="ovMix"></canvas></div></div>
+            <div class="panel-foot" id="ovMixFoot"></div>
+          </div>
+        </div>
+        <div class="grid g-2 mt-14">
+          <div class="panel">
+            <div class="panel-head"><div><div class="panel-title">Collections priority queue</div>
+              <div class="panel-sub">Ranked by overdue value, risk and days past due</div></div>
+              <div class="panel-tools"><button class="btn sm" id="ovWorkbench"><i data-lucide="arrow-right"></i> Workbench</button></div></div>
+            <div class="panel-body" id="ovPriority"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><div class="panel-title">Agent brief</div>
+              <div class="panel-sub">Recomputed from the current queue</div></div></div>
+            <div class="panel-body" id="ovInsights"></div>
+          </div>
+        </div>
+        <div class="grid g-2 mt-14">
+          <div class="panel">
+            <div class="panel-head"><div><div class="panel-title">Automation by exception type</div>
+              <div class="panel-sub">Outreach-rate and average confidence by root cause</div></div></div>
+            <div class="panel-body"><div class="chart-area"><canvas id="ovTypes"></canvas></div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><div class="panel-title">Entity coverage</div>
+              <div class="panel-sub">Open value and agent eligibility by company code</div></div>
+              <div class="panel-tools"><button class="btn sm" id="ovEntityCsv"><i data-lucide="download"></i> CSV</button></div></div>
+            <div class="table-wrap"><table class="dtable" id="ovEntityTable"><thead><tr><th>Company code</th><th class="r">Open</th><th class="r">Value</th><th class="r">High risk</th><th class="r">Auto-ready</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-workbench">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span> Agent workbench</div>
+            <h1>Collections Workbench</h1>
+            <p class="page-sub">Select an overdue invoice, run the agent through its outreach plan, inspect the dunning and promise history, then approve,
+              suppress or escalate the customer contact. Queue filters apply to the active company code scope.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn" id="wbRefresh"><i data-lucide="refresh-cw"></i> Refresh</button>
+            <button class="btn primary" id="wbSweep"><i data-lucide="zap"></i> Agent sweep</button>
+          </div>
+        </div>
+        <div class="agent-layout">
+          <aside class="panel agent-queue">
+            <div class="queue-toolbar">
+              <div class="queue-search"><i data-lucide="search"></i><input id="queueSearch" placeholder="Search invoice, customer or collection ref…" aria-label="Search collections queue"></div>
+              <div class="queue-filter-row">
+                <div class="segmented" id="queueStatusSeg">
+                  <button data-qstatus="open">Open</button><button data-qstatus="ready">Ready</button><button data-qstatus="all">All</button>
+                </div>
+              </div>
+              <div class="queue-filter-row">
+                <select class="mini-select" id="queueType" aria-label="Filter by exception type"><option value="all">All types</option></select>
+                <select class="mini-select" id="queueRisk" aria-label="Filter by risk"><option value="all">All risk</option><option value="High">High risk</option><option value="Medium">Medium risk</option><option value="Low">Low risk</option></select>
+              </div>
+            </div>
+            <div class="queue-list" id="queueList"></div>
+            <div class="panel-foot" id="queueFoot"></div>
+          </aside>
+          <div id="caseHost"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-runs">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span> Agent telemetry</div>
+            <h1>Agent Runs</h1>
+            <p class="page-sub">Every simulated run is logged with its outreach plan, confidence, duration and outcome. Select a run to inspect
+              the exact steps the agent would have taken in SAP.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn" id="runsCsv"><i data-lucide="download"></i> Export runs</button>
+            <button class="btn" id="runsPrint"><i data-lucide="printer"></i> Print</button>
+          </div>
+        </div>
+        <div class="kpi-grid" id="runsKpi"></div>
+        <div class="panel mt-14">
+          <div class="panel-head"><div><div class="panel-title">Run history</div><div class="panel-sub">Newest first · capped at 60 runs per workspace</div></div>
+            <div class="panel-tools"><div class="segmented" id="runsSeg"><button data-runfilter="all">All</button><button data-runfilter="Completed">Completed</button><button data-runfilter="Running">Running</button></div></div></div>
+          <div class="table-wrap"><table class="dtable" id="runsTable"><thead><tr><th>Run</th><th>Case</th><th class="r">Amount</th><th class="r">Confidence</th><th class="r">Duration</th><th>Outcome</th><th></th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-policies">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span> Human-in-the-loop controls</div>
+            <h1>Agent Guardrails</h1>
+            <p class="page-sub">Autonomy is bounded by policy: confidence floors, value ceilings and hard stops for high-risk accounts.
+              High-risk cases always stop for human review while the strict control is enabled.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn" id="polPrint"><i data-lucide="printer"></i> Print policy</button>
+          </div>
+        </div>
+        <div class="grid g-2-1">
+          <div class="panel">
+            <div class="panel-head"><div><div class="panel-title">Autonomy policy</div><div class="panel-sub">Applies to every company code in this workspace</div></div>
+              <div class="panel-tools"><span class="badge amber">Human approval gate</span></div></div>
+            <div class="panel-body" id="polSettings"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><div class="panel-title">Policy summary</div><div class="panel-sub">Current effective guardrails</div></div></div>
+            <div class="panel-body" id="polSummary"></div>
+          </div>
+        </div>
+        <div class="grid g-2 mt-14">
+          <div class="panel">
+            <div class="panel-head"><div><div class="panel-title">Control library</div><div class="panel-sub">Hard-coded agent boundaries</div></div></div>
+            <div class="panel-body" id="polRules"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><div class="panel-title">Eligibility simulator</div><div class="panel-sub">How many open cases would auto-send under the current policy?</div></div>
+              <div class="panel-tools"><button class="btn sm" id="polSimulate"><i data-lucide="play"></i> Simulate</button></div></div>
+            <div class="panel-body" id="polSim"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-copilot">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span> Intelligence</div>
+            <h1>Collections Copilot</h1>
+            <p class="page-sub">Ask about overdue AR, broken promises, dunning history, confidence gaps, high-risk accounts or guardrails.
+              Answers are computed in your browser from the same deterministic model as every screen.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn" id="copilotPageClear"><i data-lucide="eraser"></i> Clear chat</button>
+          </div>
+        </div>
+        <div class="panel chat-page">
+          <div class="chat-log" id="copilotPageBody"></div>
+          <div class="chat-chip-row" id="copilotPageChips"></div>
+          <div class="chat-compose">
+            <input id="copilotPageText" placeholder="Ask about overdue AR, promises, confidence, risk or guardrails…" aria-label="Ask the collections agent copilot">
+            <button class="send-btn" id="copilotPageSend" aria-label="Send"><i data-lucide="arrow-up"></i></button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+    <footer class="page-footer" id="pageFooter"></footer>
+  </div>
+</div>
+<script src="assets/vendor/lucide.min.js"></script>
+<script src="assets/vendor/chart.umd.min.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/calc.js"></script>
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/overview.js"></script>
+<script src="assets/js/workbench.js"></script>
+<script src="assets/js/runs.js"></script>
+<script src="assets/js/policies.js"></script>
+<script src="assets/js/copilot.js"></script>
+<script src="../assets/js/watermark.js"></script>
+</body>
+</html>
